@@ -104,16 +104,25 @@ local function FitScale(baseW, baseH, margin, minScale, maxScale)
 end
 
 -- Descarga/cachea una imagen y la vuelve asset del executor (la usan el fondo de ventana y CreateWallpaper)
+local wallpaperLastError = nil
 local function WallpaperAsset(url)
+    wallpaperLastError = nil
     if type(url) ~= "string" or url == "" then return nil end
     if not url:match("^https?://") then return url end      -- rbxassetid ya listo
 
     local hasFS = (type(writefile) == "function") and (type(isfile) == "function")
-    if not hasFS then return url end                        -- sin filesystem: directo
+    if not hasFS then
+        wallpaperLastError = "tu executor no tiene writefile/isfile, no puede descargar la foto"
+        return url
+    end
 
     local dir = "Imagen"
-    if type(makefolder) == "function" and type(isfolder) == "function" and not isfolder(dir) then
-        pcall(makefolder, dir)
+    if type(makefolder) == "function" then
+        pcall(function()
+            if type(isfolder) ~= "function" or not isfolder(dir) then
+                makefolder(dir)
+            end
+        end)
     end
 
     local base = (url:match("^[^%?#]+") or url):match("([^/]+)$") or "wallpaper.png"
@@ -139,6 +148,7 @@ end
 
         if not body or type(body) ~= "string" or #body < 8 then
 warn("[Wallpaper] no se pudo descargar: " .. tostring(url))
+wallpaperLastError = "no se pudo descargar la foto (revisa la url o la conexion)"
 return nil
         end
 
@@ -150,11 +160,13 @@ or (b1 == 82 and b2 == 73 and b3 == 70)    -- webp (RIFF)
 or (b1 == 66 and b2 == 77)                 -- bmp
         if not isImage then
 warn("[Wallpaper] la url no devolvio una imagen (404 o html): " .. tostring(url))
+wallpaperLastError = "la url no devolvio una imagen (404 o html)"
 return nil
         end
 
         if not pcall(writefile, path, body) then
 warn("[Wallpaper] no se pudo escribir " .. path)
+wallpaperLastError = "no se pudo guardar la foto en el executor"
 return nil
         end
     end
@@ -171,6 +183,7 @@ return nil
 
     if not asset then
         warn("[Wallpaper] el executor no pudo convertir " .. path .. " en asset (getcustomasset)")
+        wallpaperLastError = "tu executor no pudo convertir la foto en asset (getcustomasset falló)"
     end
     return asset
 end
@@ -341,12 +354,16 @@ function Library:CreateWindow(title, wmText, options)
             if BGImage and BGImage.Parent then
                 if asset then
                     BGImage.Image = asset
-                    -- el fondo ya cubre: se ve la foto, pero los paneles no quedan lavados
                     MainFrame.BackgroundTransparency = 0
-                    ContentArea.BackgroundTransparency = 0.35
+                    if ContentArea then ContentArea.BackgroundTransparency = 0.35 end
                 else
                     Library.BackgroundEnabled = false     -- fallo la carga: vuelve el fondo solido
                     MainFrame.BackgroundTransparency = 0
+                    if ContentArea then ContentArea.BackgroundTransparency = 0 end
+                    if TitleBar then TitleBar.BackgroundTransparency = 0 end
+                    pcall(function()
+                        Library:Notify("Fondo", "No se cargo la foto: " .. tostring(wallpaperLastError or "desconocido"), 8)
+                    end)
                 end
             end
         end)
