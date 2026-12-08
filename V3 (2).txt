@@ -1235,7 +1235,7 @@ function Library:CreateWindow(title, wmText, options)
                 local callback = options.Callback or function() end
 
                 local TContainer = Instance.new("Frame")
-                TContainer.Size = UDim2.new(1, 0, 0, 14)
+                TContainer.Size = UDim2.new(1, 0, 0, 20)
                 TContainer.BackgroundTransparency = 1
                 TContainer.Parent = ItemContainer
 
@@ -1245,17 +1245,27 @@ function Library:CreateWindow(title, wmText, options)
                 MainBtn.Text = ""
                 MainBtn.Parent = TContainer
 
-                local CheckBox = Instance.new("Frame")
-                CheckBox.Size = UDim2.new(0, 12, 0, 12)
-                CheckBox.Position = UDim2.new(0, 0, 0, 1)
-                CheckBox.BackgroundColor3 = state and Library.Theme.Accent or Library.Theme.ItemBG
-                CheckBox.BorderSizePixel = 0
-                CheckBox.Parent = MainBtn
-                Instance.new("UIStroke", CheckBox).Color = Library.Theme.Border
+                local ToggleTrack = Instance.new("Frame")
+                ToggleTrack.Size = UDim2.new(0, 34, 0, 18)
+                ToggleTrack.AnchorPoint = Vector2.new(1, 0)
+                ToggleTrack.Position = UDim2.new(1, 0, 0, 1)
+                ToggleTrack.BackgroundColor3 = state and Library.Theme.Accent or Library.Theme.ItemBG
+                ToggleTrack.BorderSizePixel = 0
+                ToggleTrack.Parent = MainBtn
+                Instance.new("UICorner", ToggleTrack).CornerRadius = UDim.new(0, 9)
+                Instance.new("UIStroke", ToggleTrack).Color = Library.Theme.Border
+
+                local Knob = Instance.new("Frame")
+                Knob.Size = UDim2.new(0, 14, 0, 14)
+                Knob.Position = state and UDim2.new(0, 18, 0, 2) or UDim2.new(0, 2, 0, 2)
+                Knob.BackgroundColor3 = Color3.fromRGB(235, 235, 235)
+                Knob.BorderSizePixel = 0
+                Knob.Parent = ToggleTrack
+                Instance.new("UICorner", Knob).CornerRadius = UDim.new(1, 0)
 
                 local Lbl = Instance.new("TextLabel")
-                Lbl.Size = UDim2.new(1, -20, 1, 0)
-                Lbl.Position = UDim2.new(0, 20, 0, 0)
+                Lbl.Size = UDim2.new(1, -44, 1, 0)
+                Lbl.Position = UDim2.new(0, 0, 0, 0)
                 Lbl.BackgroundTransparency = 1
                 Lbl.Text = name
                 Lbl.TextColor3 = Library.Theme.Text
@@ -1266,6 +1276,20 @@ function Library:CreateWindow(title, wmText, options)
 
                 if flag then Library.Flags[flag] = { Value = state } end
 
+                local toggleTween = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+
+                local function UpdateVisuals(animate)
+                    local trackColor = state and Library.Theme.Accent or Library.Theme.ItemBG
+                    local knobPos = state and UDim2.new(0, 18, 0, 2) or UDim2.new(0, 2, 0, 2)
+                    if animate then
+                        TweenService:Create(ToggleTrack, toggleTween, {BackgroundColor3 = trackColor}):Play()
+                        TweenService:Create(Knob, toggleTween, {Position = knobPos}):Play()
+                    else
+                        ToggleTrack.BackgroundColor3 = trackColor
+                        Knob.Position = knobPos
+                    end
+                end
+
                 local function Fire(forceState)
                     if forceState ~= nil then
                         state = forceState
@@ -1273,7 +1297,7 @@ function Library:CreateWindow(title, wmText, options)
                         state = not state
                     end
                     if flag then Library.Flags[flag].Value = state end
-                    CheckBox.BackgroundColor3 = state and Library.Theme.Accent or Library.Theme.ItemBG
+                    UpdateVisuals(true)
                     if bind then UpdateKeybindList(name, bind, state) end
                     pcall(callback, state)
                 end
