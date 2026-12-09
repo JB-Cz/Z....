@@ -823,10 +823,11 @@ function Library:CreateWindow(title, wmText, options)
     OpenScale.Scale = 0.6
 
     local function UpdateOpenSize()
+        local plain = OpenName.Text:gsub("<font [^>]->", ""):gsub("</font>", "")
         local ok, bounds = pcall(function()
-            return TextService:GetTextSize(OpenName.Text, OpenName.TextSize, OpenName.Font, Vector2.new(1000, 100))
+            return TextService:GetTextSize(plain, OpenName.TextSize, OpenName.Font, Vector2.new(1000, 100))
         end)
-        local textW = math.ceil((ok and bounds and bounds.X) or (#OpenName.Text * 7))
+        local textW = math.ceil((ok and bounds and bounds.X) or (#plain * 7))
         OpenName.Size = UDim2.fromOffset(textW + 6, 36)
         OpenButton.Size = UDim2.fromOffset(textW + 6 + OPEN_TEXT_LEFT + OPEN_RIGHT_PAD, 36)
     end
@@ -1214,7 +1215,7 @@ function Library:CreateWindow(title, wmText, options)
             ItemContainer.Parent = GroupBox
 
             Instance.new("UIListLayout", ItemContainer).SortOrder = Enum.SortOrder.LayoutOrder
-            ItemContainer.UIListLayout.Padding = UDim.new(0, 6)
+            ItemContainer.UIListLayout.Padding = UDim.new(0, 8)
 
             local Padding = Instance.new("UIPadding", ItemContainer)
             Padding.PaddingLeft = UDim.new(0, 10)
@@ -1231,6 +1232,7 @@ function Library:CreateWindow(title, wmText, options)
             function GBData:CreateLabel(text)
                 local Lbl = Instance.new("TextLabel")
                 Lbl.Size = UDim2.new(1, 0, 0, 14)
+                Lbl.AutomaticSize = Enum.AutomaticSize.Y
                 Lbl.BackgroundTransparency = 1
                 SetStyledText(Lbl, text)
                 Lbl.TextColor3 = Library.Theme.Text
