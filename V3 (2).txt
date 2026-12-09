@@ -104,6 +104,78 @@ local function FitScale(baseW, baseH, margin, minScale, maxScale)
 end
 
 -- Descarga/cachea una imagen y la vuelve asset del executor (la usan el fondo de ventana y CreateWallpaper)
+-- Texto con colores estilo \azulHola\ o \rainbowTexto\ (labels, titulos, toggles y notificaciones)
+local StyledTextColors = {
+    azul = "#4DA3FF",         a = "#4DA3FF",
+    amarillo = "#FFD94A",     y = "#FFD94A",
+    negro = "#2B2B2B",        k = "#2B2B2B",
+    rojo = "#FF4D4D",         r = "#FF4D4D",
+    morado = "#A259FF",       m = "#A259FF",
+    verde = "#3DDC84",        v = "#3DDC84",
+    naranja = "#FF8A2B",      n = "#FF8A2B",
+    gris = "#9AA0A6",         g = "#9AA0A6",
+    rosa = "#FF6FB5",         p = "#FF6FB5",
+    blanco = "#FFFFFF",       b = "#FFFFFF",
+    cian = "#22D3EE",         c = "#22D3EE",
+    lime = "#A3E635",
+    turquesa = "#2DD4BF",
+    dorado = "#E8B33C",
+    vino = "#C0392B",
+    cafe = "#8B5E3C",
+    plata = "#C8CDD2",
+    azulcielo = "#7DD3FC",
+}
+
+local function EscapeRichText(s)
+    return (s:gsub("[&<>]", function(ch)
+        if ch == "&" then return "&amp;" end
+        if ch == "<" then return "&lt;" end
+        return "&gt;"
+    end))
+end
+
+local function RainbowHex(hue)
+    local c = Color3.fromHSV(hue % 1, 1, 1)
+    return string.format("#%02X%02X%02X", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
+end
+
+local function ParseStyledText(raw, t)
+    raw = tostring(raw or "")
+    local escaped = EscapeRichText(raw)
+    return (escaped:gsub("\\+(%a+)(.-)\\+", function(code, content)
+        local key = code:lower()
+        if key == "rainbow" then
+            local out = {}
+            for i = 1, #content do
+                local ch = content:sub(i, i)
+                if ch == " " then
+                    out[#out + 1] = ch
+                else
+                    out[#out + 1] = '<font color="' .. RainbowHex(t * 0.35 + i * 0.045) .. '">' .. ch .. "</font>"
+                end
+            end
+            return table.concat(out)
+        end
+        local hex = StyledTextColors[key]
+        if not hex then return "\\" .. code .. content .. "\\" end
+        return '<font color="' .. hex .. '">' .. content .. "</font>"
+    end))
+end
+
+local function SetStyledText(label, raw)
+    raw = tostring(raw or "")
+    label.RichText = true
+    label.Text = ParseStyledText(raw, 0)
+    if raw:lower():find("\\rainbow", 1, true) then
+        task.spawn(function()
+            while label and label.Parent do
+                label.Text = ParseStyledText(raw, tick())
+                task.wait(0.07)
+            end
+        end)
+    end
+end
+
 local wallpaperLastError = nil
 local function WallpaperAsset(url)
     wallpaperLastError = nil
@@ -260,7 +332,7 @@ function Library:Notify(title, text, duration)
     NText.Size = UDim2.new(1, -20, 0, 35)
     NText.Position = UDim2.new(0, 10, 0, 25)
     NText.BackgroundTransparency = 1
-    NText.Text = text
+    SetStyledText(NText, text)
     NText.TextColor3 = Library.Theme.Text
     NText.Font = Enum.Font.Code
     NText.TextSize = 12
@@ -1119,7 +1191,7 @@ function Library:CreateWindow(title, wmText, options)
             local GBTitle = Instance.new("TextLabel")
             GBTitle.Size = UDim2.new(1, 0, 1, 0)
             GBTitle.BackgroundTransparency = 1
-            GBTitle.Text = cleanName
+            SetStyledText(GBTitle, cleanName)
             GBTitle.TextColor3 = Library.Theme.Text
             GBTitle.Font = Enum.Font.Code
             GBTitle.TextSize = 12
@@ -1153,7 +1225,7 @@ function Library:CreateWindow(title, wmText, options)
                 local Lbl = Instance.new("TextLabel")
                 Lbl.Size = UDim2.new(1, 0, 0, 14)
                 Lbl.BackgroundTransparency = 1
-                Lbl.Text = text
+                SetStyledText(Lbl, text)
                 Lbl.TextColor3 = Library.Theme.Text
                 Lbl.Font = Enum.Font.Code
                 Lbl.TextSize = 12
@@ -1196,7 +1268,7 @@ function Library:CreateWindow(title, wmText, options)
                 local Lbl = Instance.new("TextLabel")
                 Lbl.Size = UDim2.new(1, 0, 0, 14)
                 Lbl.BackgroundTransparency = 1
-                Lbl.Text = name
+                SetStyledText(Lbl, name)
                 Lbl.TextColor3 = Library.Theme.Text
                 Lbl.Font = Enum.Font.Code
                 Lbl.TextSize = 12
@@ -1267,7 +1339,7 @@ function Library:CreateWindow(title, wmText, options)
                 Lbl.Size = UDim2.new(1, -44, 1, 0)
                 Lbl.Position = UDim2.new(0, 0, 0, 0)
                 Lbl.BackgroundTransparency = 1
-                Lbl.Text = name
+                SetStyledText(Lbl, name)
                 Lbl.TextColor3 = Library.Theme.Text
                 Lbl.Font = Enum.Font.Code
                 Lbl.TextSize = 12
@@ -1371,7 +1443,7 @@ function Library:CreateWindow(title, wmText, options)
                 local Lbl = Instance.new("TextLabel")
                 Lbl.Size = UDim2.new(1, 0, 0, 14)
                 Lbl.BackgroundTransparency = 1
-                Lbl.Text = name
+                SetStyledText(Lbl, name)
                 Lbl.TextColor3 = Library.Theme.Text
                 Lbl.Font = Enum.Font.Code
                 Lbl.TextSize = 12
@@ -1485,7 +1557,7 @@ function Library:CreateWindow(title, wmText, options)
                 local Lbl = Instance.new("TextLabel")
                 Lbl.Size = UDim2.new(1, 0, 0, 14)
                 Lbl.BackgroundTransparency = 1
-                Lbl.Text = name
+                SetStyledText(Lbl, name)
                 Lbl.TextColor3 = Library.Theme.Text
                 Lbl.Font = Enum.Font.Code
                 Lbl.TextSize = 12
@@ -1614,7 +1686,7 @@ function Library:CreateWindow(title, wmText, options)
                 local Lbl = Instance.new("TextLabel")
                 Lbl.Size = UDim2.new(1, -30, 1, 0)
                 Lbl.BackgroundTransparency = 1
-                Lbl.Text = name
+                SetStyledText(Lbl, name)
                 Lbl.TextColor3 = Library.Theme.Text
                 Lbl.Font = Enum.Font.Code
                 Lbl.TextSize = 12
@@ -1816,7 +1888,7 @@ function Library:CreateWindow(title, wmText, options)
                 local Lbl = Instance.new("TextLabel")
                 Lbl.Size = UDim2.new(1, -40, 1, 0)
                 Lbl.BackgroundTransparency = 1
-                Lbl.Text = name
+                SetStyledText(Lbl, name)
                 Lbl.TextColor3 = Library.Theme.Text
                 Lbl.Font = Enum.Font.Code
                 Lbl.TextSize = 12
