@@ -142,9 +142,18 @@ end
 local function ParseStyledText(raw, t)
     raw = tostring(raw or "")
     local escaped = EscapeRichText(raw)
-    return (escaped:gsub("\\+(%a+)(.-)\\+", function(code, content)
-        local key = code:lower()
-        if key == "rainbow" then
+    return (escaped:gsub("\\+(%a+)(.-)\\+", function(word, content)
+        local resolved, rest
+        for len = #word, 1, -1 do
+            local key = word:sub(1, len):lower()
+            if key == "rainbow" or (StyledTextColors[key] and (#key > 1 or word:sub(1, 1):match("%u"))) then
+                resolved, rest = key, word:sub(len + 1)
+                break
+            end
+        end
+        if not resolved then return "\\" .. word .. content .. "\\" end
+        content = rest .. content
+        if resolved == "rainbow" then
             local out = {}
             for i = 1, #content do
                 local ch = content:sub(i, i)
@@ -156,9 +165,7 @@ local function ParseStyledText(raw, t)
             end
             return table.concat(out)
         end
-        local hex = StyledTextColors[key]
-        if not hex then return "\\" .. code .. content .. "\\" end
-        return '<font color="' .. hex .. '">' .. content .. "</font>"
+        return '<font color="' .. StyledTextColors[resolved] .. '">' .. content .. "</font>"
     end))
 end
 
